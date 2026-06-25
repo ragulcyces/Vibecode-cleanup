@@ -26,7 +26,10 @@ function getClient(): GoogleGenAI {
 // for a high-volume lead-gen tool. Swap to gemini-2.5-pro if review depth
 // ever matters more than cost.
 const MODEL = "gemini-2.5-flash";
-const MAX_TOKENS = 2048;
+// gemini-2.5-flash spends part of its output budget "thinking" before writing.
+// Give a generous ceiling so the reasoning pass plus the JSON both fit — too
+// low a cap truncates the JSON and the parse fails.
+const MAX_TOKENS = 8192;
 
 export type Severity = "High" | "Medium" | "Low";
 
@@ -137,10 +140,6 @@ export async function analyzeCode(code: string): Promise<AnalysisResult> {
       maxOutputTokens: MAX_TOKENS,
       temperature: 0.2,
       responseMimeType: "application/json",
-      // gemini-2.5-flash "thinks" by default, which devours the output budget
-      // and can leave no room for the JSON. Disable it — this is a fast
-      // classification task that doesn't need a reasoning pass.
-      thinkingConfig: { thinkingBudget: 0 },
     },
   });
 
